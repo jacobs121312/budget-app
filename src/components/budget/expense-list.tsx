@@ -6,17 +6,19 @@ import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import type { Budget } from '@/hooks/use-budget'
+import type { Expense } from '@/lib/types'
 import { GROUPS, envEmoji, fmt, num } from '@/lib/budget'
 
 /** Month's records grouped by day (Copilot-style), with search, filters and changing the envelope. */
-export function ExpenseList({ b }: { b: Budget }) {
+export function ExpenseList({ b, expenses, title, action, readOnly = false }: { b: Budget; expenses?: Expense[]; title?: string; action?: React.ReactNode; readOnly?: boolean }) {
   const { state } = b
+  const all = expenses ?? state.expenses
   const [q, setQ] = useState('')
   const [filter, setFilter] = useState('all')
 
   const days = useMemo(() => {
     const needle = q.trim().toLowerCase()
-    const list = [...state.expenses]
+    const list = [...all]
       .filter((x) => {
         if (filter === 'card' && x.source !== 'mono') return false
         if (filter === 'cash' && x.source === 'mono') return false
@@ -32,13 +34,13 @@ export function ExpenseList({ b }: { b: Budget }) {
       byDay.set(key, [...(byDay.get(key) || []), x])
     }
     return [...byDay.entries()]
-  }, [state.expenses, state.envelopes, q, filter])
+  }, [all, state.envelopes, q, filter])
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Усі витрати місяця</CardTitle>
-        <CardAction className="text-sm text-muted-foreground">{state.expenses.length || ''}</CardAction>
+        <CardTitle>{title || 'Усі витрати місяця'}</CardTitle>
+        <CardAction className="flex items-center gap-2 text-sm text-muted-foreground">{action}{all.length || ''}</CardAction>
       </CardHeader>
       <CardContent className="space-y-3">
         <div className="relative">
@@ -52,7 +54,7 @@ export function ExpenseList({ b }: { b: Budget }) {
           <ToggleGroupItem value="cash">✍️ Готівка</ToggleGroupItem>
         </ToggleGroup>
 
-        {!days.length && <p className="py-2 text-sm text-muted-foreground">{state.expenses.length ? 'Нічого не знайдено.' : 'Поки немає записів. Записуйте кожну витрату — саме так видно, куди йдуть гроші.'}</p>}
+        {!days.length && <p className="py-2 text-sm text-muted-foreground">{all.length ? 'Нічого не знайдено.' : readOnly ? 'Немає записів за цей місяць.' : 'Поки немає записів. Записуйте кожну витрату — саме так видно, куди йдуть гроші.'}</p>}
         {days.map(([day, list]) => (
           <div key={day}>
             <div className="flex items-baseline justify-between border-b pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
@@ -65,6 +67,7 @@ export function ExpenseList({ b }: { b: Budget }) {
                   <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-base">{env ? envEmoji(env) : '❔'}</span>
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-medium">{x.note || env?.name || 'Витрата'}</div>
+                    {readOnly ? <div className="truncate text-xs text-muted-foreground">{env?.name || 'Видалена стаття'}</div> : (
                     <Select value={x.env} onValueChange={(v) => void b.moveExpense(x.id, v)}>
                       <SelectTrigger size="sm" className="h-6 border-0 bg-transparent px-0 text-xs text-muted-foreground shadow-none dark:bg-transparent" aria-label="Стаття">
                         <SelectValue placeholder="Видалена стаття" />
@@ -81,14 +84,17 @@ export function ExpenseList({ b }: { b: Budget }) {
                         })}
                       </SelectContent>
                     </Select>
+                    )}
                   </div>
                   <div className="text-right">
                     <div className="whitespace-nowrap font-semibold tabular-nums">−{fmt(x.amount)}</div>
                     <div className="text-xs text-muted-foreground">{x.source === 'mono' ? '💳' : x.source === 'receipt' ? '🧾' : '✍️'} {x.who}</div>
                   </div>
-                  <Button variant="ghost" size="icon" className="size-8 text-muted-foreground hover:text-destructive" aria-label="Видалити запис" onClick={() => void b.deleteExpense(x.id)}>
-                    <X className="size-4" />
-                  </Button>
+                  {!readOnly && (
+                    <Button variant="ghost" size="icon" className="size-8 text-muted-foreground hover:text-destructive" aria-label="Видалити запис" onClick={() => void b.deleteExpense(x.id)}>
+                      <X className="size-4" />
+                    </Button>
+                  )}
                 </div>
               )
             })}

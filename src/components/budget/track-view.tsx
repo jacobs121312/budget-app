@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ExternalLink, Plus } from 'lucide-react'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -6,7 +6,7 @@ import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/componen
 import { Progress } from '@/components/ui/progress'
 import type { Budget } from '@/hooks/use-budget'
 import { GROUPS, envEmoji, fmt, goalProgress, monthKey, monthLabel, num, spentBy } from '@/lib/budget'
-import type { Envelope } from '@/lib/types'
+import type { Envelope, Expense } from '@/lib/types'
 import { reveal } from '@/lib/nav'
 import { cn } from '@/lib/utils'
 import { CoverDialog } from './cover-dialog'
@@ -17,6 +17,17 @@ import { goalText } from './plan-view'
 export function TrackView({ b, onAdd }: { b: Budget; onAdd: () => void }) {
   const { state, c } = b
   const [covering, setCovering] = useState<Envelope | null>(null)
+  // A closed month picked in the list: its expenses come from the archive.
+  const [past, setPast] = useState<string | null>(null)
+  const [pastList, setPastList] = useState<Expense[] | null>(null)
+  const { loadArchive } = b
+  useEffect(() => {
+    if (!past) return
+    let live = true
+    setPastList(null)
+    void loadArchive(past).then((x) => { if (live) setPastList(x) })
+    return () => { live = false }
+  }, [past, loadArchive])
   const spent = spentBy(state)
   const now = new Date()
   const isCurrent = state.month === monthKey(now)
@@ -157,7 +168,18 @@ export function TrackView({ b, onAdd }: { b: Budget; onAdd: () => void }) {
 
   const side = (
     <>
-      <div id="track-list" className="order-last scroll-mt-24 lg:order-none"><ExpenseList b={b} /></div>
+      <div id="track-list" className="order-last scroll-mt-24 lg:order-none">
+        <ExpenseList b={b} expenses={past ? pastList ?? [] : undefined} readOnly={!!past}
+          title={past ? `Витрати: ${monthLabel(past).toLowerCase()}` : 'Усі витрати місяця'}
+          action={state.history.length ? (
+            <select aria-label="Місяць" value={past || ''} onChange={(ev) => setPast(ev.target.value || null)}
+              className="h-7 rounded-lg border bg-background px-2 text-xs text-foreground">
+              <option value="">{monthLabel(state.month)}</option>
+              {[...state.history].reverse().map((h) => <option key={h.month} value={h.month}>{monthLabel(h.month)}</option>)}
+            </select>
+          ) : null} />
+        {past && pastList && !pastList.length && <p className="mt-2 px-1 text-xs text-muted-foreground">Записів цього місяця немає в архіві: архів ведеться з грудня 2026.</p>}
+      </div>
       <Card id="track-history" className="order-last scroll-mt-24 lg:order-none">
         <CardHeader><CardTitle>Попередні місяці</CardTitle></CardHeader>
         <CardContent className="space-y-3">

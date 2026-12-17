@@ -58,7 +58,11 @@ export interface Calc {
   income: number
   firsts: number
   avail: number
+  /** What may be spent: this month's allocation plus what was carried over. */
   plan: Record<string, number>
+  /** What this month's income gives each envelope (salary split, shares of the budget). */
+  alloc: Record<string, number>
+  carry: Record<string, number>
   unallocated: number
   restEnv: Envelope | null
   groups: Record<string, number>
@@ -82,7 +86,14 @@ export function calc(state: BudgetState): Calc {
   const unallocated = restEnv ? Math.min(0, leftover) : leftover
   const groups: Record<string, number> = Object.fromEntries(GROUPS.map((g) => [g.id, 0]))
   for (const e of state.envelopes) groups[e.group] = (groups[e.group] || 0) + plan[e.id]
-  return { income, firsts, avail, plan, unallocated, restEnv, groups }
+  const alloc = { ...plan }
+  const carry: Record<string, number> = {}
+  for (const e of state.envelopes) {
+    if (!e.rollover || !num(e.carry)) continue
+    carry[e.id] = num(e.carry)
+    plan[e.id] = Math.max(0, plan[e.id] + carry[e.id])
+  }
+  return { income, firsts, avail, plan, alloc, carry, unallocated, restEnv, groups }
 }
 
 export function spentBy(state: BudgetState) {
@@ -178,8 +189,11 @@ export function closeMonth(state: BudgetState, nowKey = monthKey()): HistoryEntr
   for (const e of state.envelopes) {
     if (e.debt && spent[e.id]) e.debt.left = round2(Math.max(0, num(e.debt.left) - spent[e.id]))
     if (e.group === 'goals' && spent[e.id]) e.balance = Math.round(num(e.balance) + spent[e.id])
+    if (e.rollover) e.carry = Math.round((c.alloc[e.id] || 0) + num(e.carry) - (spent[e.id] || 0))
+    else delete e.carry
   }
   state.expenses = []
+  ;(entry as HistoryEntry).netWorth = netWorth(state).total
   state.month = state.month === nowKey ? addMonths(nowKey, 1) : nowKey
   return entry
 }
@@ -205,7 +219,7 @@ export interface SplitLine { label: string; amount: number; jar: string | null; 
 
 function salaryTargets(state: BudgetState, owner: Owner, c: Calc) {
   const payer = state.payer || 'me'
-  const plan = (e: Envelope) => c.plan[e.id] || 0
+  const plan = (e: Envelope) => c.alloc[e.id] || 0
   const out: { label: string; target: number; jar: string | null; card: boolean; detail?: string }[] = []
   const add = (label: string, sum: number, jar: string | null, card: boolean, detail?: string) => {
     if (Math.round(sum) > 0) out.push({ label, target: Math.round(sum), jar, card, detail })
@@ -242,7 +256,7 @@ export function splitSalary(state: BudgetState, owner: Owner, amount: number, go
   const goals: Record<string, number> = {}
   const goalEnvs = state.envelopes.filter((e) => e.group === 'goals')
   for (const e of goalEnvs.filter((x) => x.type !== 'rest')) {
-    const give = Math.max(0, Math.min(left, (c.plan[e.id] || 0) - num(goalsAllocated[e.id])))
+    const give = Math.max(0, Math.min(left, (c.alloc[e.id] || 0) - num(goalsAllocated[e.id])))
     if (give > 0) { goals[e.id] = give; add({ label: e.name, jar: e.jar || null, card: false, goal: e.id }, give); left -= give }
   }
   const rest = goalEnvs.find((e) => e.type === 'rest')
@@ -368,4 +382,20 @@ export function dailySpend(state: BudgetState, only?: (e: Envelope) => boolean) 
     if (monthKey(d) === state.month) byDay[d.getDate()] += num(x.amount)
   }
   return byDay
+}
+
+export interface NetWorth { jars: number; cash: number; savings: number; debts: number; total: number }
+
+/** What the family has: jars, cash dollars, hand-recorded savings, minus installments still owed. Mirrors the agent. */
+export function netWorth(state: BudgetState): NetWorth {
+  const spent = spentBy(state)
+  const jars = (state.jars || []).filter((j) => j.balance != null).reduce((s, j) => s + jarUah(state, j), 0)
+  let cash = 0, savings = 0, debts = 0
+  for (const e of state.envelopes) {
+    cash += num(e.cashUsd) * num(state.rate)
+    if (e.group === 'goals' && !jarOfEnvelope(state, e)) savings += num(e.balance) + (spent[e.id] || 0)
+    if (e.debt) debts += Math.max(0, num(e.debt.left) - (spent[e.id] || 0))
+  }
+  const r = Math.round
+  return { jars: r(jars), cash: r(cash), savings: r(savings), debts: r(debts), total: r(jars + cash + savings - debts) }
 }

@@ -42,7 +42,7 @@ export function PlanView({ b }: { b: Budget }) {
     let goal = d.envelopes.find((e) => e.group === 'goals')
     if (!goal) { d.envelopes.push({ id: uid(), group: 'goals', name: 'Накопичення', type: 'rest', value: 0 }); return }
     if (goal.type === 'uah') goal.value = Math.round(num(goal.value) + cc.unallocated)
-    else { goal.value = Math.round((cc.plan[goal.id] || 0) + cc.unallocated); goal.type = 'uah' }
+    else { goal.value = Math.round((cc.alloc[goal.id] || 0) + cc.unallocated); goal.type = 'uah' }
   })
 
   const side = (
@@ -215,8 +215,8 @@ function GroupCard({ b, group, step }: { b: Budget; group: GroupId; step: number
   const setType = (e: Envelope, t: string) => update((d) => {
     const cur = d.envelopes.find((x) => x.id === e.id)!
     if (t === 'rest') {
-      for (const o of d.envelopes) if (o.id !== e.id && o.type === 'rest') { o.type = 'uah'; o.value = Math.round(c.plan[o.id] || 0) }
-    } else if (cur.type === 'rest') cur.value = Math.round(c.plan[cur.id] || 0)
+      for (const o of d.envelopes) if (o.id !== e.id && o.type === 'rest') { o.type = 'uah'; o.value = Math.round(c.alloc[o.id] || 0) }
+    } else if (cur.type === 'rest') cur.value = Math.round(c.alloc[cur.id] || 0)
     cur.type = t as Envelope['type']
   })
 
@@ -280,7 +280,7 @@ function GroupCard({ b, group, step }: { b: Budget; group: GroupId; step: number
           const po = e.debt ? payoffOf(state, e, c) : null
           return (
             <EditRow key={e.id} name={e.name} type={e.type} value={e.value} types={['uah', 'usd', 'percent', 'rest']}
-              hint={e.type === 'rest' ? `= ${fmt(c.plan[e.id] || 0)}` : e.type !== 'uah' ? `= ${fmt(c.plan[e.id] || 0)}` : undefined}
+              hint={e.type === 'rest' ? `= ${fmt(c.alloc[e.id] || 0)}` : e.type !== 'uah' ? `= ${fmt(c.alloc[e.id] || 0)}` : undefined}
               hintTone={e.type === 'rest' ? 'good' : 'muted'}
               jar={!!e.jar}
               emoji={envEmoji(e)}
@@ -309,6 +309,14 @@ function GroupCard({ b, group, step }: { b: Budget; group: GroupId; step: number
                 </>
               ) : undefined}>
               {group === 'fixed' && e.payDay && <span className="text-xs text-muted-foreground">оплата {e.payDay}-го</span>}
+              {(group === 'daily' || group === 'personal') && (
+                <button type="button" onClick={() => edit(e.id, (x) => { if (x.rollover) { delete x.rollover; delete x.carry } else x.rollover = true })}
+                  title="Невитрачене переходить у наступний місяць (для нерегулярних витрат)"
+                  className={cn('rounded-md px-1.5 py-0.5 text-[11px] font-medium transition-colors', e.rollover ? 'bg-primary/12 text-primary' : 'text-muted-foreground/70 hover:text-foreground')}>
+                  ↻ {e.rollover ? 'залишок переходить' : 'переносити залишок'}
+                </button>
+              )}
+              {e.rollover && c.carry[e.id] ? <span className={cn('num text-xs', c.carry[e.id] < 0 ? 'text-destructive' : 'text-emerald-600 dark:text-emerald-400')}>{c.carry[e.id] > 0 ? '+' : '−'}{fmt(Math.abs(c.carry[e.id]))} з минулих місяців</span> : null}
               {e.debt && (
                 <span className={cn('text-xs', po?.done ? 'font-semibold text-emerald-600' : 'text-muted-foreground')}>
                   {po?.done ? '✓ закрито' : po?.last ? `борг ${fmt(num(e.debt.left))} · останній платіж ${monthLabel(po.last).toLowerCase()} · ще ${po.n} плат.${e.debt.day ? ` · ${e.debt.day}-го` : ''}` : 'вкажіть залишок боргу й платіж'}

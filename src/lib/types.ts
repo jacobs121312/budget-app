@@ -21,6 +21,10 @@ export interface Envelope {
   goal?: { amount?: number; date?: string | null }
   balance?: number
   cashUsd?: number
+  /** Leftover (or overspend) moves to next month's limit. */
+  rollover?: boolean
+  /** Carried from earlier months; set when a month is closed. */
+  carry?: number
 }
 
 export interface Expense {
@@ -53,6 +57,8 @@ export interface HistoryEntry {
   over: { name: string; amount: number }[]
   /** Spent per envelope name (from Dec 2026 on). */
   byEnv?: Record<string, { plan: number; spent: number }>
+  /** Jars + cash dollars + savings − debts when the month was closed. */
+  netWorth?: number
 }
 
 export interface BudgetState {

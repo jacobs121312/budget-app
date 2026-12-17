@@ -4,9 +4,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { calc, closeMonth as closeMonthRule, monthKey, round2, uid } from '@/lib/budget'
-import { loadLocal, normalize, saveLocal } from '@/lib/storage'
+import { loadLocal, loadLocalArchive, normalize, saveLocal, saveLocalArchive } from '@/lib/storage'
 import { api, loadSync, planOf, saveSync, type SyncConfig } from '@/lib/sync'
-import type { BudgetState } from '@/lib/types'
+import type { BudgetState, Expense } from '@/lib/types'
 
 export type SyncStatus = 'off' | 'syncing' | 'ok' | 'error'
 
@@ -109,7 +109,16 @@ export function useBudget() {
     mutate('PATCH', '/api/expenses/' + encodeURIComponent(id), { env }, (d) => { const x = d.expenses.find((y) => y.id === id); if (x) x.env = env }), [mutate])
 
   const closeMonth = useCallback(() =>
-    mutate('POST', '/api/close-month', {}, (d) => { closeMonthRule(d, monthKey()) }), [mutate])
+    mutate('POST', '/api/close-month', {}, (d) => { saveLocalArchive(d.month, d.expenses); closeMonthRule(d, monthKey()) }), [mutate])
+
+  /** Expenses of a closed month: from the agent when connected, else from this browser. */
+  const loadArchive = useCallback(async (month: string): Promise<Expense[]> => {
+    const cfg = syncRef.current
+    if (cfg) {
+      try { return (await api<{ expenses: Expense[] }>(cfg, 'GET', '/api/archive?month=' + encodeURIComponent(month))).expenses || [] } catch { /* fall back */ }
+    }
+    return loadLocalArchive(month)
+  }, [])
 
   const connect = useCallback(async (url: string, token: string) => {
     const cfg = { url: url.trim().replace(/\/+$/, ''), token: token.trim() }
@@ -138,7 +147,7 @@ export function useBudget() {
   }, [])
 
   const c = useMemo(() => calc(state), [state])
-  return { state, c, update, setTab, addExpense, deleteExpense, moveExpense, closeMonth, sync, status, connect, disconnect, pull, replaceAll }
+  return { state, c, update, setTab, addExpense, deleteExpense, moveExpense, closeMonth, loadArchive, sync, status, connect, disconnect, pull, replaceAll }
 }
 
 export type Budget = ReturnType<typeof useBudget>

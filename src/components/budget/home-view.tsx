@@ -7,7 +7,7 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } f
 import { Progress } from '@/components/ui/progress'
 import type { Budget } from '@/hooks/use-budget'
 import {
-  bills, dailySpend, envEmoji, fmt, goalProgress, insights, monthKey, monthLabel, num, paceSeries, payoffOf, spendingByPerson, spentBy, untilMonth,
+  bills, dailySpend, envEmoji, fmt, goalProgress, insights, monthKey, monthLabel, netWorth, num, paceSeries, payoffOf, spendingByPerson, spentBy, untilMonth,
 } from '@/lib/budget'
 import type { Envelope } from '@/lib/types'
 import { TAP, goTo, tap } from '@/lib/nav'
@@ -83,6 +83,13 @@ export function HomeView({ b, onAdd }: { b: Budget; onAdd: () => void }) {
     .sort((a, b2) => b2.vsPace - a.vsPace)
     .slice(0, 6)
 
+  const worth = netWorth(state)
+  const worthSeries = [
+    ...state.history.filter((h) => typeof h.netWorth === 'number').slice(-11).map((h) => ({ m: monthLabel(h.month).split(' ')[0].slice(0, 3), v: h.netWorth! })),
+    { m: 'зараз', v: worth.total },
+  ]
+  const prevWorth = [...state.history].reverse().find((h) => typeof h.netWorth === 'number')?.netWorth
+  const worthDelta = prevWorth === undefined ? null : worth.total - prevWorth
   const recent = [...state.expenses].sort((a, b2) => (a.date < b2.date ? 1 : -1)).slice(0, 6)
   const history = state.history.slice(-6).map((h) => ({ month: monthLabel(h.month).split(' ')[0].slice(0, 3), spent: h.spent, plan: h.plan, saved: h.saved }))
   const stats = [
@@ -390,6 +397,53 @@ export function HomeView({ b, onAdd }: { b: Budget; onAdd: () => void }) {
               <span className="num w-10 text-right text-muted-foreground">{Math.round((v / peopleTotal) * 100)}%</span>
             </div>
           ))}
+        </CardContent>
+      </Card>
+
+      {/* Net worth: what the family has, month by month */}
+      <Card className="lg:col-span-12">
+        <CardHeader>
+          <CardDescription>Капітал сім'ї · банки + готівка + накопичення − борги</CardDescription>
+          <CardTitle className={cn('num text-3xl font-semibold', worth.total < 0 && 'text-destructive')}>{fmt(worth.total)}</CardTitle>
+          {worthDelta !== null && (
+            <CardAction className={cn('num rounded-full px-2 py-0.5 text-xs font-medium', worthDelta >= 0 ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-400' : 'bg-destructive/12 text-destructive')}>
+              {worthDelta >= 0 ? '+' : '−'}{fmt(Math.abs(worthDelta))} за місяць
+            </CardAction>
+          )}
+        </CardHeader>
+        <CardContent className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+          <div className="grid grid-cols-2 gap-3 self-start">
+            {[
+              { t: 'У банках', v: worth.jars, go: () => go('jars') },
+              { t: 'Готівкою $', v: worth.cash, go: () => go('plan', 'plan-goals') },
+              { t: 'Накопичення', v: worth.savings, go: () => go('plan', 'plan-goals') },
+              { t: 'Борги', v: -worth.debts, go: () => go('plan', 'plan-debts') },
+            ].map((k) => (
+              <button key={k.t} onClick={k.go} className="rounded-xl bg-muted/60 px-3 py-2 text-left transition-colors hover:bg-muted">
+                <div className="text-xs text-muted-foreground">{k.t}</div>
+                <div className={cn('num font-semibold', k.v < 0 && 'text-destructive')}>{k.v < 0 ? '−' : ''}{fmt(Math.abs(k.v))}</div>
+              </button>
+            ))}
+          </div>
+          {worthSeries.length > 1 ? (
+            <ChartContainer config={{ v: { label: 'Капітал', color: 'var(--chart-5)' } }} className="aspect-auto h-40 w-full">
+              <AreaChart data={worthSeries} margin={{ left: 0, right: 8, top: 8 }}>
+                <defs>
+                  <linearGradient id="fillWorth" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="var(--color-v)" stopOpacity={0.3} />
+                    <stop offset="100%" stopColor="var(--color-v)" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid vertical={false} strokeDasharray="2 4" />
+                <XAxis dataKey="m" tickLine={false} axisLine={false} tickMargin={8} />
+                <YAxis tickLine={false} axisLine={false} width={44} tickFormatter={short} />
+                <ChartTooltip content={<ChartTooltipContent formatter={(v) => <span className="font-mono tabular-nums">{fmt(Number(v))}</span>} />} />
+                <Area dataKey="v" type="monotone" stroke="var(--color-v)" strokeWidth={2} fill="url(#fillWorth)" />
+              </AreaChart>
+            </ChartContainer>
+          ) : (
+            <p className="self-center text-sm text-muted-foreground">Графік з’явиться після закриття першого місяця: тоді агент запише, скільки у вас було, і буде видно, як капітал росте, коли закриваються розстрочки.</p>
+          )}
         </CardContent>
       </Card>
 

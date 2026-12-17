@@ -2,7 +2,7 @@
 // When the agent is connected, its copy is the source of truth (see sync.ts).
 
 import { monthKey, num, uid } from './budget'
-import type { BudgetState, Envelope } from './types'
+import type { BudgetState, Envelope, Expense } from './types'
 
 export const KEY = 'family-budget-v3'
 
@@ -79,4 +79,16 @@ export function loadLocal(): BudgetState {
 
 export function saveLocal(s: BudgetState) {
   try { localStorage.setItem(KEY, JSON.stringify(s)) } catch { /* private mode etc. */ }
+}
+
+// Closed months' expenses kept in this browser (when the agent is not connected).
+const ARCHIVE_KEY = 'family-budget-archive:'
+
+export function saveLocalArchive(month: string, expenses: Expense[]) {
+  if (!expenses.length) return
+  try { localStorage.setItem(ARCHIVE_KEY + month, JSON.stringify(expenses)) } catch { /* storage full or unavailable */ }
+}
+
+export function loadLocalArchive(month: string): Expense[] {
+  try { return JSON.parse(localStorage.getItem(ARCHIVE_KEY + month) || '[]') } catch { return [] }
 }
