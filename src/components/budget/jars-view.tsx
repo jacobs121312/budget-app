@@ -2,9 +2,10 @@ import { ChevronDown, CreditCard, ExternalLink, PiggyBank } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import type { Budget } from '@/hooks/use-budget'
-import { amountOf, envEmoji, fmt, goalProgress, jarUah, num, incomeFor, spentBy, splitSalary, type SplitLine } from '@/lib/budget'
+import { amountOf, fmt, goalProgress, jarUah, num, incomeFor, spentBy, splitSalary, type SplitLine } from '@/lib/budget'
 import type { Owner } from '@/lib/types'
 import { Progress } from '@/components/ui/progress'
+import { EnvIcon } from './env-icon'
 import { goalText } from './plan-view'
 
 export function JarsView({ b }: { b: Budget }) {
@@ -91,7 +92,7 @@ export function JarsView({ b }: { b: Budget }) {
                           {l.detail && <div className="truncate text-xs text-muted-foreground">{l.detail}</div>}
                         </div>
                         <span className="num whitespace-nowrap font-semibold">{fmt(l.amount)}</span>
-                        <Button asChild size="sm" className="h-8 shrink-0 rounded-full px-3" aria-label={`Поповнити банку «${l.label}»`}>
+                        <Button asChild size="sm" className="h-11 shrink-0 rounded-full px-3 md:h-8" aria-label={`Поповнити банку «${l.label}»`}>
                           <a href={l.jar || undefined} target="_blank" rel="noopener noreferrer"><span className="hidden sm:inline">Поповнити</span><ExternalLink /></a>
                         </Button>
                       </div>
@@ -144,7 +145,7 @@ export function JarsView({ b }: { b: Budget }) {
               <Card key={url} className="gap-3 py-4">
                 <CardContent className="space-y-3 px-4">
                   <div className="flex items-start gap-3">
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-muted text-base" aria-hidden>{env ? envEmoji(env) : '🏦'}</span>
+                    <EnvIcon e={env} />
                     <div className="min-w-0 flex-1">
                       <div className="line-clamp-2 text-sm font-medium leading-snug">{j.name}</div>
                       <div className="text-xs text-muted-foreground">{[j.me && `${people.me} ${fmt(j.me)}`, j.wife && `${people.wife} ${fmt(j.wife)}`].filter(Boolean).join(' · ')}</div>
@@ -166,7 +167,7 @@ export function JarsView({ b }: { b: Budget }) {
                       {g?.hasTarget && <div className="truncate text-xs text-muted-foreground">{goalText(g)}</div>}
                     </div>
                   )}
-                  <Button asChild variant="secondary" size="sm" className="w-full rounded-full">
+                  <Button asChild variant="secondary" size="sm" className="h-11 w-full rounded-full md:h-8">
                     <a href={url} target="_blank" rel="noopener noreferrer">Поповнити <ExternalLink /></a>
                   </Button>
                 </CardContent>

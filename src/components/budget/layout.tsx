@@ -16,7 +16,7 @@ export function Columns({ side, main, stickySide = false, sideRight = false }: {
 
 export function Step({ n }: { n: number }) {
   return (
-    <span className="mr-2 inline-flex size-5 items-center justify-center rounded-full bg-muted text-[11px] font-bold text-muted-foreground align-[1px]">
+    <span className="mr-2 inline-flex size-5 items-center justify-center rounded-full bg-muted text-xs font-bold text-muted-foreground align-[1px]">
       {n}
     </span>
   )

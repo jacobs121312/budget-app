@@ -20,7 +20,8 @@ export function EditRow(props: {
   hint?: string
   hintTone?: 'muted' | 'good'
   jar?: boolean
-  emoji?: string
+  /** Category icon shown before the name. */
+  icon?: React.ReactNode
   onName: (v: string) => void
   onType: (t: string) => void
   onValue: (v: number) => void
@@ -34,7 +35,7 @@ export function EditRow(props: {
   const chips = (props.jar || (props.hint && props.type !== 'rest')) && (
     <>
       {props.jar && (
-        <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-1.5 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+        <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-1.5 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
           <PiggyBank className="size-3" /> банка
         </span>
       )}
@@ -43,22 +44,22 @@ export function EditRow(props: {
       )}
     </>
   )
-  const pad = props.emoji ? 'pl-7' : 'pl-1'
+  const pad = props.icon ? 'pl-[2.125rem]' : 'pl-1'
   return (
     <div className="group/row @container border-b py-2.5 last:border-b-0">
       {/* Narrow card: name on the first line, unit and amount on the second. Wide card: one line. */}
       <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
-        {props.emoji && <span className="w-5 shrink-0 text-center text-base leading-none" aria-hidden>{props.emoji}</span>}
+        {props.icon}
         <Input
           value={props.name}
           placeholder="Назва"
           onChange={(e) => props.onName(e.target.value)}
-          className="h-9 min-w-0 flex-1 border-transparent bg-transparent px-1 text-[15px] font-medium shadow-none hover:border-input focus-visible:border-input dark:bg-transparent"
+          className="h-11 min-w-0 flex-1 border-transparent bg-transparent px-1 text-[15px] font-medium shadow-none hover:border-input focus-visible:border-input @lg:h-9 dark:bg-transparent"
         />
         <div className={cn('order-last flex w-full items-center gap-1.5 @lg:order-none @lg:w-auto', pad, '@lg:pl-0')}>
           <div className="mr-auto flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 @lg:hidden">{chips}</div>
           <Select value={props.type} onValueChange={props.onType}>
-            <SelectTrigger aria-label="Як задано суму" className="w-20 shrink-0 px-2 text-xs data-[size=default]:h-9">
+            <SelectTrigger aria-label="Як задано суму" className="w-20 shrink-0 px-2 text-xs data-[size=default]:h-11 @lg:data-[size=default]:h-9">
               <SelectValue>{TYPE_LABELS[props.type]}</SelectValue>
             </SelectTrigger>
             <SelectContent align="end">
@@ -71,7 +72,7 @@ export function EditRow(props: {
             </SelectContent>
           </Select>
           {props.type === 'rest' ? (
-            <span className="flex h-9 w-24 shrink-0 items-center justify-end rounded-md bg-emerald-500/10 px-2 text-sm font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
+            <span className="flex h-11 w-24 shrink-0 items-center @lg:h-9 justify-end rounded-md bg-emerald-500/10 px-2 text-sm font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
               {props.hint?.replace(/^=\s*/, '') || 'авто'}
             </span>
           ) : (
@@ -84,16 +85,16 @@ export function EditRow(props: {
               value={props.value}
               onFocus={(e) => e.target.select()}
               onChange={(e) => props.onValue(Number(e.target.value.replace(',', '.')) || 0)}
-              className="h-9 w-24 shrink-0 text-right font-semibold tabular-nums"
+              className="h-11 w-24 shrink-0 text-right font-semibold tabular-nums @lg:h-9"
             />
           )}
         </div>
         {props.details && (
-          <Button variant="ghost" size="icon" className="size-8 shrink-0 text-muted-foreground @lg:order-first @lg:hidden" aria-label={open ? 'Сховати деталі' : 'Деталі'} aria-expanded={open} onClick={() => setOpen(!open)}>
+          <Button variant="ghost" size="icon" className="size-11 shrink-0 text-muted-foreground @lg:order-first @lg:hidden" aria-label={open ? 'Сховати деталі' : 'Деталі'} aria-expanded={open} onClick={() => setOpen(!open)}>
             <ChevronDown className={cn('size-4 transition-transform', open && 'rotate-180')} />
           </Button>
         )}
-        <Button variant="ghost" size="icon" className="size-8 shrink-0 text-muted-foreground hover:text-destructive md:opacity-0 md:group-hover/row:opacity-100 md:focus-visible:opacity-100" aria-label="Видалити" onClick={props.onRemove}>
+        <Button variant="ghost" size="icon" className="size-11 shrink-0 text-muted-foreground hover:text-destructive @lg:size-9 md:opacity-0 md:group-hover/row:opacity-100 md:focus-visible:opacity-100" aria-label="Видалити" onClick={props.onRemove}>
           <X className="size-4" />
         </Button>
       </div>
@@ -109,7 +110,7 @@ export function EditRow(props: {
         </div>
       )}
       {props.details && open && (
-        <div className={cn('mt-2 grid grid-cols-2 gap-2.5 rounded-lg bg-muted/60 p-2.5 @lg:flex @lg:flex-wrap @lg:items-center @lg:gap-3', props.emoji ? 'ml-7' : 'ml-1')}>{props.details}</div>
+        <div className={cn('mt-2 grid grid-cols-2 gap-2.5 rounded-lg bg-muted/60 p-2.5 @lg:flex @lg:flex-wrap @lg:items-center @lg:gap-3', props.icon ? 'ml-[2.125rem]' : 'ml-1')}>{props.details}</div>
       )}
     </div>
   )
@@ -126,7 +127,7 @@ export function MiniField(props: { label: string; value: string | number; onChan
         value={props.value}
         placeholder={props.placeholder}
         onChange={(e) => props.onChange(e.target.value)}
-        className={cn('h-9 w-full bg-background px-2 text-right text-sm font-semibold tabular-nums @lg:h-8 @lg:text-xs', props.width || '@lg:w-24')}
+        className={cn('h-11 w-full bg-background px-2 text-right text-sm font-semibold tabular-nums @lg:h-8 @lg:text-xs', props.width || '@lg:w-24')}
       />
     </label>
   )

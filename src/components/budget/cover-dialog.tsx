@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import type { Budget } from '@/hooks/use-budget'
-import { envEmoji, fmt, num, spentBy } from '@/lib/budget'
+import { fmt, num, spentBy } from '@/lib/budget'
 import type { Envelope } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
@@ -53,7 +53,7 @@ export function CoverDialog({ b, target, onClose }: { b: Budget; target: Envelop
             {sources.map(({ e, free }) => (
               <button key={e.id} type="button" onClick={() => setFrom(e.id)} disabled={free < sum - 0.5}
                 className={cn('flex items-center justify-between rounded-lg border px-3 py-2 text-left text-sm transition-colors disabled:opacity-40', from === e.id ? 'border-primary bg-primary/10' : 'hover:bg-muted')}>
-                <span>{envEmoji(e)} {e.name}{e.type === 'rest' && <span className="ml-1 text-xs text-muted-foreground">(решта)</span>}</span>
+                <span>{e.name}{e.type === 'rest' && <span className="ml-1 text-xs text-muted-foreground">(решта)</span>}</span>
                 <span className="tabular-nums text-muted-foreground">вільно {fmt(free)}</span>
               </button>
             ))}

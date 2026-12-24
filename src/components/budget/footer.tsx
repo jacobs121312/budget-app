@@ -59,10 +59,10 @@ export function Footer({ b, open, setOpen }: { b: Budget; open: boolean; setOpen
       </p>
       <div className="flex items-center justify-center gap-1">
         {b.sync
-          ? <Button variant="link" size="sm" onClick={() => { if (window.confirm('Відключити агента? Поточні дані лишаться в цьому браузері.')) b.disconnect() }}>Відключити агента</Button>
-          : <Button variant="link" size="sm" onClick={() => setOpen(true)}>Підключити агента</Button>}
-        ·<Button variant="link" size="sm" onClick={exportJson}>Експорт</Button>
-        ·<Button variant="link" size="sm" onClick={() => file.current?.click()}>Імпорт</Button>
+          ? <Button variant="link" size="sm" className="h-11 md:h-8" onClick={() => { if (window.confirm('Відключити агента? Поточні дані лишаться в цьому браузері.')) b.disconnect() }}>Відключити агента</Button>
+          : <Button variant="link" size="sm" className="h-11 md:h-8" onClick={() => setOpen(true)}>Підключити агента</Button>}
+        ·<Button variant="link" size="sm" className="h-11 md:h-8" onClick={exportJson}>Експорт</Button>
+        ·<Button variant="link" size="sm" className="h-11 md:h-8" onClick={() => file.current?.click()}>Імпорт</Button>
         <input ref={file} type="file" accept="application/json,.json" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) importJson(f); e.target.value = '' }} />
       </div>
 

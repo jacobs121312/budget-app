@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react'
-import { ExternalLink, Plus } from 'lucide-react'
+import { ChevronDown, ExternalLink, Plus } from 'lucide-react'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
 import type { Budget } from '@/hooks/use-budget'
-import { GROUPS, envEmoji, fmt, goalProgress, monthKey, monthLabel, num, spentBy } from '@/lib/budget'
+import { GROUPS, fmt, goalProgress, monthKey, monthLabel, num, spentBy } from '@/lib/budget'
 import type { Envelope, Expense } from '@/lib/types'
 import { reveal } from '@/lib/nav'
+import { EnvIcon } from './env-icon'
 import { cn } from '@/lib/utils'
 import { CoverDialog } from './cover-dialog'
 import { ExpenseList } from './expense-list'
@@ -21,6 +22,7 @@ export function TrackView({ b, onAdd }: { b: Budget; onAdd: () => void }) {
   const [past, setPast] = useState<string | null>(null)
   const [pastList, setPastList] = useState<Expense[] | null>(null)
   const { loadArchive } = b
+  const [showPaid, setShowPaid] = useState<Record<string, boolean>>({})
   useEffect(() => {
     if (!past) return
     let live = true
@@ -58,7 +60,7 @@ export function TrackView({ b, onAdd }: { b: Budget; onAdd: () => void }) {
           <Alert className="border-primary/30 bg-primary/[0.06]">
             <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
               <span>{monthLabel(state.month)} вже минув. Закрийте його, щоб зберегти підсумок в історії.</span>
-              <Button size="sm" className="rounded-full" onClick={closeMonth}>Закрити {monthLabel(state.month)}</Button>
+              <Button size="sm" className="h-11 rounded-full md:h-8" onClick={closeMonth}>Закрити {monthLabel(state.month)}</Button>
             </AlertDescription>
           </Alert>
         )}
@@ -88,14 +90,14 @@ export function TrackView({ b, onAdd }: { b: Budget; onAdd: () => void }) {
             const gp = c.groups[g.id] || 0
             return (
               <button key={g.id} onClick={() => go(`track-${g.id}`)}
-                className="flex shrink-0 items-center gap-2 rounded-full border bg-background/50 py-1 pl-2.5 pr-3 text-xs transition-colors hover:border-primary/50">
+                className="flex shrink-0 items-center gap-2 rounded-full border bg-background/50 min-h-11 py-1 md:min-h-0 pl-2.5 pr-3 text-xs transition-colors hover:border-primary/50">
                 <span className="size-2 rounded-full" style={{ background: groupFill[g.id] }} />
                 <span className="font-medium">{g.name}</span>
                 <span className={cn('num', gs > gp + 0.5 && g.id !== 'goals' ? 'text-destructive' : 'text-muted-foreground')}>{fmt(gs)} / {fmt(gp)}</span>
               </button>
             )
           })}
-          <Button size="sm" className="h-7 shrink-0 rounded-full" onClick={onAdd}><Plus /> Витрата</Button>
+          <Button size="sm" className="h-11 shrink-0 rounded-full md:h-7" onClick={onAdd}><Plus /> Витрата</Button>
         </div>
       </CardContent>
     </Card>
@@ -108,6 +110,23 @@ export function TrackView({ b, onAdd }: { b: Budget; onAdd: () => void }) {
         if (!envs.length) return null
         const gs = envs.reduce((sum, e) => sum + (spent[e.id] || 0), 0)
         const gp = c.groups[g.id] || 0
+        const allPaid = (g.id === 'fixed' || g.id === 'debts') && envs.every((e) => (c.plan[e.id] || 0) <= 0.5 || (spent[e.id] || 0) >= (c.plan[e.id] || 0) - 0.5)
+        const toPay = envs.filter((e) => (c.plan[e.id] || 0) > 0.5 && (spent[e.id] || 0) < (c.plan[e.id] || 0) - 0.5).length
+        // Bills and savings change once a month: one line until opened. Daily and personal stay open.
+        const folded = (g.id === 'fixed' || g.id === 'debts' || g.id === 'goals') && !showPaid[g.id]
+        if (folded) {
+          return (
+            <button key={g.id} id={`track-${g.id}`} onClick={() => setShowPaid({ ...showPaid, [g.id]: true })} aria-expanded={false}
+              className="flex min-h-12 w-full scroll-mt-24 items-center gap-3 rounded-2xl border bg-card px-4 text-left text-sm transition-colors hover:bg-muted/40">
+              <span className="h-5 w-1.5 rounded-full" style={{ background: groupFill[g.id] }} />
+              <span className="flex-1 font-medium">{g.name}</span>
+              {allPaid
+                ? <span className="text-emerald-600 dark:text-emerald-400">✓ усе сплачено</span>
+                : <span className="num text-muted-foreground">{g.id === 'goals' ? `${fmt(gs)} з ${fmt(gp)}` : `${toPay} до сплати · ${fmt(Math.max(0, gp - gs))}`}</span>}
+              <ChevronDown className="size-4 text-muted-foreground" />
+            </button>
+          )
+        }
         return (
           <Card key={g.id} id={`track-${g.id}`} className="scroll-mt-24 gap-3">
             <CardHeader>
@@ -134,7 +153,7 @@ export function TrackView({ b, onAdd }: { b: Budget; onAdd: () => void }) {
                 }
                 return (
                   <div key={e.id} id={`track-env-${e.id}`} className="flex scroll-mt-28 items-center gap-3 py-3">
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-muted text-base" aria-hidden>{envEmoji(e)}</span>
+                    <EnvIcon e={e} />
                     <div className="min-w-0 flex-1 space-y-1.5">
                       <div className="flex items-baseline justify-between gap-2">
                         <span className="truncate text-sm font-medium">{e.name || 'Без назви'}</span>
@@ -143,18 +162,18 @@ export function TrackView({ b, onAdd }: { b: Budget; onAdd: () => void }) {
                         </span>
                       </div>
                       <Progress value={Math.min(100, p ? (sp / p) * 100 : sp ? 100 : 0)} className={cn('h-1.5', groupBar[g.id], !isGoal && sp > p && '[&>[data-slot=progress-indicator]]:bg-destructive')} />
-                      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                      {(isGoal || e.debt || (canPay && !paid) || l < -0.5 || e.jar) && <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-muted-foreground">
                         <span className="min-w-0 truncate">
-                          {e.debt ? <>борг після оплати {fmt(Math.max(0, num(e.debt.left) - sp))}{due && <> · {due}</>}</> : isGoal ? (gp2?.hasTarget ? goalText(gp2) : `відкладено ${fmt(sp)}`) : l < 0 ? `перевитрата · витрачено ${fmt(sp)} з ${fmt(p)}` : `витрачено ${fmt(sp)} з ${fmt(p)}`}
+                          {e.debt ? <>борг після оплати {fmt(Math.max(0, num(e.debt.left) - sp))}{due && <> · {due}</>}</> : isGoal ? (gp2?.hasTarget ? goalText(gp2) : `відкладено ${fmt(sp)}`) : l < 0 ? `перевитрата · витрачено ${fmt(sp)} з ${fmt(p)}` : ''}
                         </span>
                         <span className="flex shrink-0 items-center gap-3">
                           {canPay && (paid
                             ? <span className="font-medium text-emerald-600 dark:text-emerald-400">✓ {isGoal ? 'відкладено' : 'сплачено'}</span>
                             : <button className="font-semibold text-primary" onClick={() => void b.addExpense(e.id, p - sp, isGoal ? 'відкладено' : 'оплата')}>{isGoal ? `Відкласти ${fmt(p - sp)}` : 'Позначити сплаченим'}</button>)}
                           {!isGoal && (g.id === 'daily' || g.id === 'personal') && l < -0.5 && <button className="font-semibold text-destructive" onClick={() => setCovering(e)}>Перекрити</button>}
-                          {e.jar && <a className="flex items-center gap-0.5 font-medium hover:text-primary" href={e.jar} target="_blank" rel="noopener noreferrer">банка <ExternalLink className="size-3" /></a>}
+                          {e.jar && <a className="flex min-h-11 items-center gap-0.5 font-medium hover:text-primary md:min-h-8" href={e.jar} target="_blank" rel="noopener noreferrer">банка <ExternalLink className="size-3" /></a>}
                         </span>
-                      </div>
+                      </div>}
                     </div>
                   </div>
                 )
@@ -168,12 +187,12 @@ export function TrackView({ b, onAdd }: { b: Budget; onAdd: () => void }) {
 
   const side = (
     <>
-      <div id="track-list" className="order-last scroll-mt-24 lg:order-none">
+      <div id="track-list" className="scroll-mt-24">
         <ExpenseList b={b} expenses={past ? pastList ?? [] : undefined} readOnly={!!past}
           title={past ? `Витрати: ${monthLabel(past).toLowerCase()}` : 'Усі витрати місяця'}
           action={state.history.length ? (
             <select aria-label="Місяць" value={past || ''} onChange={(ev) => setPast(ev.target.value || null)}
-              className="h-7 rounded-lg border bg-background px-2 text-xs text-foreground">
+              className="h-11 rounded-lg border bg-background px-2 text-sm text-foreground md:h-7 md:text-xs">
               <option value="">{monthLabel(state.month)}</option>
               {[...state.history].reverse().map((h) => <option key={h.month} value={h.month}>{monthLabel(h.month)}</option>)}
             </select>
@@ -190,7 +209,7 @@ export function TrackView({ b, onAdd }: { b: Budget; onAdd: () => void }) {
               <div className="text-xs text-muted-foreground">Дохід {fmt(h.income)} · відкладено {fmt(h.saved)} · {h.over.length ? 'перевитрати: ' + h.over.map((o) => `${o.name} +${fmt(o.amount)}`).join(', ') : 'без перевитрат'}</div>
             </div>
           ))}
-          <Button variant="secondary" className="w-full rounded-xl" onClick={closeMonth}>Закрити місяць і почати новий</Button>
+          <Button variant="secondary" className="h-11 w-full rounded-xl md:h-9" onClick={closeMonth}>Закрити місяць і почати новий</Button>
         </CardContent>
       </Card>
     </>

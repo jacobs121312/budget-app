@@ -63,8 +63,8 @@ export function ConnectBanner({ b, onConnect }: { b: Budget; onConnect: () => vo
         <div className="font-medium">Підключіть агента</div>
         <div className="text-xs text-muted-foreground">Витрати з monobank і Telegram з’являться тут самі, на всіх пристроях.</div>
       </div>
-      <Button variant="ghost" size="icon" className="absolute right-2 top-2 size-8 text-muted-foreground sm:static sm:order-last" aria-label="Сховати" onClick={close}><X className="size-4" /></Button>
-      <Button size="sm" className="w-full rounded-full sm:w-auto" onClick={onConnect}>Підключити</Button>
+      <Button variant="ghost" size="icon" className="absolute right-1 top-1 size-11 text-muted-foreground sm:static sm:order-last sm:size-8" aria-label="Сховати" onClick={close}><X className="size-4" /></Button>
+      <Button size="sm" className="h-11 w-full rounded-full sm:h-8 sm:w-auto" onClick={onConnect}>Підключити</Button>
     </div>
   )
 }

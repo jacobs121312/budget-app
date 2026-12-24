@@ -1,17 +1,18 @@
 import { useEffect, useState } from 'react'
 import { ChevronDown, ExternalLink, PiggyBank, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Progress } from '@/components/ui/progress'
 import { Separator } from '@/components/ui/separator'
 import type { Budget } from '@/hooks/use-budget'
-import { GROUPS, amountOf, envEmoji, fmt, goalProgress, monthLabel, num, payoffOf, spentBy, uid, untilMonth, type GoalProgress } from '@/lib/budget'
+import { GROUPS, amountOf, fmt, goalProgress, monthLabel, num, payoffOf, spentBy, uid, untilMonth, type GoalProgress } from '@/lib/budget'
 import type { Envelope, GroupId } from '@/lib/types'
 import { REVEAL, reveal } from '@/lib/nav'
 import { cn } from '@/lib/utils'
 import { EditRow, MiniField } from './edit-row'
-import { Columns, Step, groupAccent, groupBar, groupFill } from './layout'
+import { EnvIcon } from './env-icon'
+import { Columns, groupAccent, groupBar, groupFill } from './layout'
 
 export function goalText(g: GoalProgress) {
   const cash = g.cash ? ` (з них $${g.cash.usd} готівкою ≈ ${fmt(g.cash.uah)})` : ''
@@ -47,12 +48,8 @@ export function PlanView({ b }: { b: Budget }) {
 
   const side = (
     <>
-      <Card id="plan-income" className="scroll-mt-24">
-        <CardHeader>
-          <CardTitle><Step n={1} />Доходи сім'ї</CardTitle>
-          <CardDescription>Усі доходи йдуть у спільний бюджет.</CardDescription>
-        </CardHeader>
-        <CardContent>
+      <FoldCard id="plan-income" title="Доходи сім'ї" summary={fmt(c.income)}>
+        <div>
           {state.incomes.map((i, idx) => (
             <EditRow key={i.id} name={i.name} type={i.type} value={i.value} types={['uah', 'usd']}
               hint={i.type === 'usd' ? `= ${fmt(amountOf(state, i, 0))}` : undefined}
@@ -61,7 +58,7 @@ export function PlanView({ b }: { b: Budget }) {
               onValue={(v) => update((d) => { d.incomes[idx].value = v })}
               onRemove={() => update((d) => { d.incomes.splice(idx, 1) })} />
           ))}
-          <Button variant="ghost" size="sm" className="mt-1 text-primary" onClick={() => update((d) => { d.incomes.push({ id: uid(), name: '', type: 'uah', value: 0 }) })}>
+          <Button variant="ghost" size="sm" className="mt-1 h-11 text-primary md:h-8" onClick={() => update((d) => { d.incomes.push({ id: uid(), name: '', type: 'uah', value: 0 }) })}>
             <Plus /> Додати дохід
           </Button>
           <div className="mt-3 flex items-center justify-between gap-3 rounded-lg bg-muted px-3 py-2">
@@ -75,16 +72,11 @@ export function PlanView({ b }: { b: Budget }) {
             <span className="text-sm font-medium">Спільний бюджет</span>
             <span className="text-2xl font-bold tabular-nums">{fmt(c.income)}</span>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </FoldCard>
 
-      <Card id="plan-firsts" className="scroll-mt-24">
-        <CardHeader>
-          <CardTitle><Step n={2} />Спершу</CardTitle>
-          <CardDescription>Відраховується від усього доходу (десятина тощо).</CardDescription>
-          <CardAction className="font-semibold tabular-nums">{c.firsts ? '−' + fmt(c.firsts) : ''}</CardAction>
-        </CardHeader>
-        <CardContent>
+      <FoldCard id="plan-firsts" title="Спершу (десятина)" summary={c.firsts ? '−' + fmt(c.firsts) : '0 грн'}>
+        <div>
           {state.firsts.map((f, idx) => (
             <EditRow key={f.id} name={f.name} type={f.type} value={f.value} types={['percent', 'uah', 'usd']}
               hint={f.type !== 'uah' ? `= ${fmt(amountOf(state, f, c.income))}` : undefined}
@@ -93,7 +85,7 @@ export function PlanView({ b }: { b: Budget }) {
               onValue={(v) => update((d) => { d.firsts[idx].value = v })}
               onRemove={() => update((d) => { d.firsts.splice(idx, 1) })} />
           ))}
-          <Button variant="ghost" size="sm" className="mt-1 text-primary" onClick={() => update((d) => { d.firsts.push({ id: uid(), name: '', type: 'percent', value: 0 }) })}>
+          <Button variant="ghost" size="sm" className="mt-1 h-11 text-primary md:h-8" onClick={() => update((d) => { d.firsts.push({ id: uid(), name: '', type: 'percent', value: 0 }) })}>
             <Plus /> Додати
           </Button>
           <Separator className="my-3" />
@@ -101,15 +93,10 @@ export function PlanView({ b }: { b: Budget }) {
             <span className="text-sm font-medium">До розподілу</span>
             <span className="text-xl font-bold tabular-nums">{fmt(c.avail)}</span>
           </div>
-        </CardContent>
-      </Card>
-
-      <Card className="order-last lg:order-none">
-        <CardHeader>
-          <CardTitle>Перевірка за 50/30/20</CardTitle>
-          <CardDescription>Частка від суми «до розподілу». Орієнтир, не правило.</CardDescription>
-        </CardHeader>
-        <CardContent className="grid grid-cols-3 gap-2">
+        </div>
+      </FoldCard>
+      <FoldCard id="plan-503020" className="order-last lg:order-none" title="Перевірка 50/30/20" summary={`${pct(kinds.needs)} / ${pct(kinds.wants)} / ${pct(kinds.savings)}%`}>
+        <div className="grid grid-cols-3 gap-2">
           {([
             ['Необхідне', pct(kinds.needs), 'ціль ≤ 50%', pct(kinds.needs) > 50, 'bg-muted text-muted-foreground'],
             ['Бажання', pct(kinds.wants), 'ціль ≤ 30%', pct(kinds.wants) > 30, 'bg-muted text-muted-foreground'],
@@ -118,17 +105,18 @@ export function PlanView({ b }: { b: Budget }) {
             <div key={t} className={cn('rounded-lg p-3 text-center', cls)}>
               <div className="text-xs font-semibold">{t}</div>
               <div className="text-2xl font-bold tabular-nums text-foreground">{v}%</div>
-              <div className={cn('text-[11px]', off ? 'text-destructive' : 'text-muted-foreground')}>{g}</div>
+              <div className={cn('text-xs', off ? 'text-destructive' : 'text-muted-foreground')}>{g}</div>
             </div>
           ))}
-        </CardContent>
-      </Card>
+        </div>
+        <p className="mt-2 text-xs text-muted-foreground">Частка від суми «до розподілу». Орієнтир, не правило.</p>
+      </FoldCard>
     </>
   )
 
   const main = (
     <div className="space-y-4">
-      {GROUPS.map((g, gi) => <GroupCard key={g.id} b={b} group={g.id} step={gi + 3} />)}
+      {GROUPS.map((g) => <GroupCard key={g.id} b={b} group={g.id} />)}
     </div>
   )
 
@@ -163,13 +151,13 @@ export function PlanView({ b }: { b: Budget }) {
             <div className="fade-x -mx-4 flex gap-2 overflow-x-auto px-4 pr-10 [scrollbar-width:none] sm:fade-x-none sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
               {GROUPS.map((g) => (
                 <button key={g.id} onClick={() => go(`plan-${g.id}`)}
-                  className="flex shrink-0 items-center gap-2 rounded-full border bg-background/50 py-1 pl-2.5 pr-3 text-xs transition-colors hover:border-primary/50">
+                  className="flex shrink-0 items-center gap-2 rounded-full border bg-background/50 min-h-11 py-1 md:min-h-0 pl-2.5 pr-3 text-xs transition-colors hover:border-primary/50">
                   <span className="size-2 rounded-full" style={{ background: groupFill[g.id] }} />
                   <span className="font-medium">{g.name}</span>
                   <span className="num text-muted-foreground">{fmt(c.groups[g.id] || 0)} · {pct(c.groups[g.id] || 0)}%</span>
                 </button>
               ))}
-              {u > 0 && <Button size="sm" className="h-7 shrink-0 rounded-full" onClick={toSavings}><PiggyBank /> Залишок у накопичення</Button>}
+              {u > 0 && <Button size="sm" className="h-11 shrink-0 rounded-full md:h-7" onClick={toSavings}><PiggyBank /> Залишок у накопичення</Button>}
             </div>
           </div>
         </CardContent>
@@ -191,16 +179,44 @@ export function PlanView({ b }: { b: Budget }) {
   )
 }
 
-const COLLAPSED_KEY = 'family-budget-collapsed'
-const readCollapsed = (): string[] => { try { return JSON.parse(localStorage.getItem(COLLAPSED_KEY) || '[]') } catch { return [] } }
-
-function GroupCard({ b, group, step }: { b: Budget; group: GroupId; step: number }) {
-  const { state, c, update } = b
-  const [open, setOpenState] = useState(() => !readCollapsed().includes(group))
+// Sections of the plan are folded by default: the plan is read often and changed rarely.
+const OPEN_KEY = 'family-budget-open'
+const readOpen = (): string[] => { try { return JSON.parse(localStorage.getItem(OPEN_KEY) || '[]') } catch { return [] } }
+function useOpen(id: string): [boolean, (v: boolean) => void] {
+  const [open, setOpenState] = useState(() => readOpen().includes(id))
   const setOpen = (v: boolean) => {
     setOpenState(v)
-    try { const s = new Set(readCollapsed()); if (v) s.delete(group); else s.add(group); localStorage.setItem(COLLAPSED_KEY, JSON.stringify([...s])) } catch { /* private mode */ }
+    try { const s = new Set(readOpen()); if (v) s.add(id); else s.delete(id); localStorage.setItem(OPEN_KEY, JSON.stringify([...s])) } catch { /* private mode */ }
   }
+  return [open, setOpen]
+}
+
+/** A card whose header shows the summary and opens the editor below it. */
+function FoldCard({ id, title, summary, children, className }: { id: string; title: string; summary: React.ReactNode; children: React.ReactNode; className?: string }) {
+  const [open, setOpen] = useOpen(id)
+  useEffect(() => {
+    const on = (e: Event) => { if ((e as CustomEvent).detail === id) setOpen(true) }
+    window.addEventListener(REVEAL, on)
+    return () => window.removeEventListener(REVEAL, on)
+  })
+  return (
+    <Card id={id} className={cn('scroll-mt-24 gap-0', className)}>
+      <CardHeader className="grid-cols-1">
+        <button onClick={() => setOpen(!open)} aria-expanded={open} className="-m-2 flex min-h-11 w-[calc(100%+1rem)] items-center gap-3 rounded-xl p-2 text-left transition-colors hover:bg-muted/50">
+          <CardTitle className="min-w-0 flex-1 truncate">{title}</CardTitle>
+          <span className="num text-sm font-semibold">{summary}</span>
+          <ChevronDown className={cn('size-4 shrink-0 text-muted-foreground transition-transform', open && 'rotate-180')} />
+        </button>
+      </CardHeader>
+      {open && <CardContent className="pt-3">{children}</CardContent>}
+    </Card>
+  )
+}
+
+function GroupCard({ b, group }: { b: Budget; group: GroupId }) {
+  const { state, c, update } = b
+  const [open, setOpen] = useOpen('plan-' + group)
+  const setOpenState = setOpen
   // Opened from a link elsewhere (overview chips, dashboard widgets).
   useEffect(() => {
     const on = (e: Event) => { if ((e as CustomEvent).detail === `plan-${group}`) setOpenState(true) }
@@ -255,7 +271,7 @@ function GroupCard({ b, group, step }: { b: Budget; group: GroupId; step: number
         <button onClick={() => setOpen(!open)} aria-expanded={open} className="-m-2 flex w-[calc(100%+1rem)] min-w-0 items-center gap-3 rounded-xl p-2 text-left transition-colors hover:bg-muted/50">
           <span className="h-9 w-1.5 shrink-0 rounded-full" style={{ background: groupFill[group] }} />
           <div className="min-w-0 flex-1">
-            <CardTitle className={cn('flex min-w-0 items-center', groupAccent[group])}><span className="hidden sm:contents"><Step n={step} /></span><span className="truncate">{g.name}</span></CardTitle>
+            <CardTitle className={cn('flex min-w-0 items-center', groupAccent[group])}><span className="truncate">{g.name}</span></CardTitle>
             <CardDescription className="mt-0.5 truncate">{open ? g.hint : `${envs.length} ${envs.length === 1 ? 'стаття' : envs.length < 5 ? 'статті' : 'статей'}`}</CardDescription>
           </div>
           <div className="text-right">
@@ -265,15 +281,6 @@ function GroupCard({ b, group, step }: { b: Budget; group: GroupId; step: number
           <ChevronDown className={cn('size-4 shrink-0 text-muted-foreground transition-transform', open && 'rotate-180')} />
         </button>
       </CardHeader>
-      {!open && (
-        <CardContent className="flex flex-wrap gap-1.5 pt-4">
-          {envs.map((e) => (
-            <button key={e.id} onClick={() => setOpen(true)} className="flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-xs">
-              <span aria-hidden>{envEmoji(e)}</span><span className="max-w-40 truncate">{e.name || 'без назви'}</span><span className="num text-muted-foreground">{fmt(c.plan[e.id] || 0)}</span>
-            </button>
-          ))}
-        </CardContent>
-      )}
       <CardContent className={cn('pt-3', !open && 'hidden')}>
         {envs.map((e) => {
           const gp = group === 'goals' ? goalProgress(state, e, c, spent) : null
@@ -283,7 +290,7 @@ function GroupCard({ b, group, step }: { b: Budget; group: GroupId; step: number
               hint={e.type === 'rest' ? `= ${fmt(c.alloc[e.id] || 0)}` : e.type !== 'uah' ? `= ${fmt(c.alloc[e.id] || 0)}` : undefined}
               hintTone={e.type === 'rest' ? 'good' : 'muted'}
               jar={!!e.jar}
-              emoji={envEmoji(e)}
+              icon={<EnvIcon e={e} size="sm" />}
               onName={(v) => edit(e.id, (x) => { x.name = v })}
               onType={(t) => setType(e, t)}
               onValue={(v) => edit(e.id, (x) => { x.value = v })}
@@ -312,7 +319,7 @@ function GroupCard({ b, group, step }: { b: Budget; group: GroupId; step: number
               {(group === 'daily' || group === 'personal') && (
                 <button type="button" onClick={() => edit(e.id, (x) => { if (x.rollover) { delete x.rollover; delete x.carry } else x.rollover = true })}
                   title="Невитрачене переходить у наступний місяць (для нерегулярних витрат)"
-                  className={cn('rounded-md px-1.5 py-0.5 text-[11px] font-medium transition-colors', e.rollover ? 'bg-primary/12 text-primary' : 'text-muted-foreground/70 hover:text-foreground')}>
+                  className={cn('inline-flex min-h-11 items-center rounded-md px-2 text-xs font-medium transition-colors md:min-h-0 md:py-0.5', e.rollover ? 'bg-primary/12 text-primary' : 'text-muted-foreground/70 hover:text-foreground')}>
                   ↻ {e.rollover ? 'залишок переходить' : 'переносити залишок'}
                 </button>
               )}
@@ -331,7 +338,7 @@ function GroupCard({ b, group, step }: { b: Budget; group: GroupId; step: number
             </EditRow>
           )
         })}
-        <Button variant="ghost" size="sm" className="mt-1 text-primary" onClick={() => update((d) => {
+        <Button variant="ghost" size="sm" className="mt-1 h-11 text-primary md:h-8" onClick={() => update((d) => {
           d.envelopes.push({ id: uid(), group, name: '', type: 'uah', value: 0, ...(group === 'debts' ? { debt: { left: 0, day: null } } : {}) })
         })}>
           <Plus /> {group === 'debts' ? 'Додати розстрочку' : 'Додати статтю'}

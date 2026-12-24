@@ -4,8 +4,9 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from '@/components/ui/drawer'
 import { Input } from '@/components/ui/input'
 import type { Budget } from '@/hooks/use-budget'
-import { envEmoji, fmt, num, spentBy } from '@/lib/budget'
+import { fmt, num, spentBy } from '@/lib/budget'
 import { cn } from '@/lib/utils'
+import { EnvIcon } from './env-icon'
 
 const STEPS = [50, 100, 200, 500]
 
@@ -121,10 +122,10 @@ function QuickAddForm({ b, onDone }: { b: Budget; onDone: () => void }) {
               <button key={e.id} type="button" onClick={() => setEnv(e.id)} aria-pressed={on}
                 className={cn('flex min-w-0 items-center gap-2 rounded-xl border px-2.5 py-2 text-left transition-colors',
                   on ? 'border-primary bg-primary/10 ring-1 ring-primary' : 'bg-card hover:bg-muted')}>
-                <span className="text-base leading-none" aria-hidden>{envEmoji(e)}</span>
+                <EnvIcon e={e} size="sm" className={on ? 'bg-primary/15 text-primary' : ''} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-xs font-medium">{e.name}</span>
-                  <span className={cn('num block truncate text-[11px]', left < 0 ? 'text-destructive' : 'text-muted-foreground')}>{fmt(left)}</span>
+                  <span className={cn('num block truncate text-xs', left < 0 ? 'text-destructive' : 'text-muted-foreground')}>{fmt(left)}</span>
                 </span>
               </button>
             )
