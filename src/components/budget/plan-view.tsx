@@ -1,18 +1,18 @@
 import { useEffect, useState } from 'react'
 import { ChevronDown, ExternalLink, PiggyBank, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Progress } from '@/components/ui/progress'
 import { Separator } from '@/components/ui/separator'
 import type { Budget } from '@/hooks/use-budget'
 import { GROUPS, amountOf, fmt, goalProgress, monthLabel, num, payoffOf, spentBy, uid, untilMonth, type GoalProgress } from '@/lib/budget'
 import type { Envelope, GroupId } from '@/lib/types'
-import { REVEAL, reveal } from '@/lib/nav'
+import { REVEAL } from '@/lib/nav'
 import { cn } from '@/lib/utils'
 import { EditRow, MiniField } from './edit-row'
 import { EnvIcon } from './env-icon'
-import { Columns, groupAccent, groupBar, groupFill } from './layout'
+import { Columns, groupBar, groupFill, groupShort } from './layout'
 
 export function goalText(g: GoalProgress) {
   const cash = g.cash ? ` (з них $${g.cash.usd} готівкою ≈ ${fmt(g.cash.uah)})` : ''
@@ -75,7 +75,7 @@ export function PlanView({ b }: { b: Budget }) {
         </div>
       </FoldCard>
 
-      <FoldCard id="plan-firsts" title="Спершу (десятина)" summary={c.firsts ? '−' + fmt(c.firsts) : '0 грн'}>
+      <FoldCard id="plan-firsts" fill="var(--g-firsts)" title="Спершу (десятина)" summary={c.firsts ? '−' + fmt(c.firsts) : '0 грн'}>
         <div>
           {state.firsts.map((f, idx) => (
             <EditRow key={f.id} name={f.name} type={f.type} value={f.value} types={['percent', 'uah', 'usd']}
@@ -95,7 +95,7 @@ export function PlanView({ b }: { b: Budget }) {
           </div>
         </div>
       </FoldCard>
-      <FoldCard id="plan-503020" className="order-last lg:order-none" title="Перевірка 50/30/20" summary={`${pct(kinds.needs)} / ${pct(kinds.wants)} / ${pct(kinds.savings)}%`}>
+      <FoldCard id="plan-503020" className="order-last lg:order-none" title="50/30/20" summary={`${pct(kinds.needs)} / ${pct(kinds.wants)} / ${pct(kinds.savings)}%`}>
         <div className="grid grid-cols-3 gap-2">
           {([
             ['Необхідне', pct(kinds.needs), 'ціль ≤ 50%', pct(kinds.needs) > 50, 'bg-muted text-muted-foreground'],
@@ -115,66 +115,19 @@ export function PlanView({ b }: { b: Budget }) {
   )
 
   const main = (
-    <div className="space-y-4">
+    <div className="space-y-2">
       {GROUPS.map((g) => <GroupCard key={g.id} b={b} group={g.id} />)}
     </div>
   )
 
-  const go = reveal
-
   return (
     <>
-      {/* Overview: where the money comes from and where it goes, with links to each group. */}
-      <Card className="mb-4 lg:mb-5">
-        <CardContent className="space-y-5">
-          <div className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
-            {[
-              { t: 'Доходи', v: fmt(c.income), to: 'plan-income' },
-              { t: 'Спершу', v: c.firsts ? '−' + fmt(c.firsts) : '0 грн', to: 'plan-firsts' },
-              { t: 'До розподілу', v: fmt(c.avail), to: 'plan-firsts' },
-              { t: status.label, v: fmt(u), tone: status.tone, hint: status.hint },
-            ].map((k, i) => (
-              <button key={i} disabled={!k.to} onClick={() => k.to && go(k.to)} className="group/k min-w-0 text-left disabled:cursor-default">
-                <div className="truncate text-xs text-muted-foreground">{k.t}</div>
-                <div className={cn('num truncate text-xl font-semibold sm:text-2xl', k.tone, k.to && 'group-hover/k:text-primary')}>{k.v}</div>
-                {k.hint && <div className="truncate text-xs text-muted-foreground">{k.hint}</div>}
-              </button>
-            ))}
-          </div>
-          <div className="space-y-3">
-            <div className="flex h-3 gap-0.5 overflow-hidden rounded-full bg-muted">
-              {GROUPS.map((g) => (c.groups[g.id] || 0) > 0 && (
-                <button key={g.id} title={`${g.name}: ${fmt(c.groups[g.id])}`} onClick={() => go(`plan-${g.id}`)} className="h-full transition-opacity hover:opacity-80"
-                  style={{ width: `${((c.groups[g.id] || 0) / Math.max(c.avail, 1)) * 100}%`, background: groupFill[g.id] }} />
-              ))}
-            </div>
-            <div className="fade-x -mx-4 flex gap-2 overflow-x-auto px-4 pr-10 [scrollbar-width:none] sm:fade-x-none sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
-              {GROUPS.map((g) => (
-                <button key={g.id} onClick={() => go(`plan-${g.id}`)}
-                  className="flex shrink-0 items-center gap-2 rounded-full border bg-background/50 min-h-11 py-1 md:min-h-0 pl-2.5 pr-3 text-xs transition-colors hover:border-primary/50">
-                  <span className="size-2 rounded-full" style={{ background: groupFill[g.id] }} />
-                  <span className="font-medium">{g.name}</span>
-                  <span className="num text-muted-foreground">{fmt(c.groups[g.id] || 0)} · {pct(c.groups[g.id] || 0)}%</span>
-                </button>
-              ))}
-              {u > 0 && <Button size="sm" className="h-11 shrink-0 rounded-full md:h-7" onClick={toSavings}><PiggyBank /> Залишок у накопичення</Button>}
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+      <p className="mb-5 flex min-h-11 flex-wrap items-center gap-x-3 gap-y-2 text-[17px]">
+        <span className={cn('font-medium', u !== 0 && status.tone)}>{status.label}{u !== 0 && <span className="num"> {fmt(Math.abs(u))}</span>}</span>
+        {u === 0 && <span className="text-muted-foreground">Торкніться групи, щоб змінити суми.</span>}
+        {u > 0 && <Button className="h-11 rounded-full" onClick={toSavings}><PiggyBank /> У накопичення</Button>}
+      </p>
       <Columns side={side} main={main} />
-      {/* Phones: a small reminder at the bottom only while the plan is off balance (it hides nothing when all is allocated). */}
-      {u !== 0 && (
-        <div className="fixed inset-x-0 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-20 flex justify-center px-3 md:bottom-4 lg:hidden">
-          <div className="flex items-center gap-3 rounded-full border bg-card/95 py-1.5 pl-4 pr-1.5 shadow-lg backdrop-blur-xl">
-            <span className="text-xs text-muted-foreground">{status.label}</span>
-            <span className={cn('num text-sm font-semibold', status.tone)}>{fmt(u)}</span>
-            {u > 0
-              ? <Button size="sm" className="h-7 rounded-full" onClick={toSavings}>У накопичення</Button>
-              : <span className="pr-2" />}
-          </div>
-        </div>
-      )}
     </>
   )
 }
@@ -192,7 +145,7 @@ function useOpen(id: string): [boolean, (v: boolean) => void] {
 }
 
 /** A card whose header shows the summary and opens the editor below it. */
-function FoldCard({ id, title, summary, children, className }: { id: string; title: string; summary: React.ReactNode; children: React.ReactNode; className?: string }) {
+function FoldCard({ id, title, summary, children, className, fill }: { fill?: string; id: string; title: string; summary: React.ReactNode; children: React.ReactNode; className?: string }) {
   const [open, setOpen] = useOpen(id)
   useEffect(() => {
     const on = (e: Event) => { if ((e as CustomEvent).detail === id) setOpen(true) }
@@ -200,15 +153,13 @@ function FoldCard({ id, title, summary, children, className }: { id: string; tit
     return () => window.removeEventListener(REVEAL, on)
   })
   return (
-    <Card id={id} className={cn('scroll-mt-24 gap-0', className)}>
-      <CardHeader className="grid-cols-1">
-        <button onClick={() => setOpen(!open)} aria-expanded={open} className="-m-2 flex min-h-11 w-[calc(100%+1rem)] items-center gap-3 rounded-xl p-2 text-left transition-colors hover:bg-muted/50">
-          <CardTitle className="min-w-0 flex-1 truncate">{title}</CardTitle>
-          <span className="num text-sm font-semibold">{summary}</span>
-          <ChevronDown className={cn('size-4 shrink-0 text-muted-foreground transition-transform', open && 'rotate-180')} />
+    <Card id={id} className={cn('scroll-mt-6 gap-0 py-0 sm:py-0', className)}>
+        <button onClick={() => setOpen(!open)} aria-expanded={open} className="flex min-h-16 w-full items-center gap-3 px-5 text-left" style={fill ? { background: fill, color: '#0b1b22' } : undefined}>
+          <CardTitle className="min-w-0 flex-1 truncate text-[17px] font-semibold">{title}</CardTitle>
+          <span className="num text-[17px] font-semibold">{summary}</span>
+          <ChevronDown className={cn('size-5 shrink-0 transition-transform', open && 'rotate-180')} />
         </button>
-      </CardHeader>
-      {open && <CardContent className="pt-3">{children}</CardContent>}
+      {open && <CardContent className="py-4">{children}</CardContent>}
     </Card>
   )
 }
@@ -223,7 +174,6 @@ function GroupCard({ b, group }: { b: Budget; group: GroupId }) {
     window.addEventListener(REVEAL, on)
     return () => window.removeEventListener(REVEAL, on)
   }, [group])
-  const g = GROUPS.find((x) => x.id === group)!
   const envs = state.envelopes.filter((e) => e.group === group)
   const spent = spentBy(state)
   const edit = (id: string, fn: (e: Envelope) => void) => update((d) => { const e = d.envelopes.find((x) => x.id === id); if (e) fn(e) })
@@ -266,22 +216,16 @@ function GroupCard({ b, group }: { b: Budget; group: GroupId }) {
 
   const share = c.avail > 0 ? Math.round(((c.groups[group] || 0) / c.avail) * 100) : 0
   return (
-    <Card id={`plan-${group}`} className="scroll-mt-24 gap-0">
-      <CardHeader className="grid-cols-1 pb-0">
-        <button onClick={() => setOpen(!open)} aria-expanded={open} className="-m-2 flex w-[calc(100%+1rem)] min-w-0 items-center gap-3 rounded-xl p-2 text-left transition-colors hover:bg-muted/50">
-          <span className="h-9 w-1.5 shrink-0 rounded-full" style={{ background: groupFill[group] }} />
-          <div className="min-w-0 flex-1">
-            <CardTitle className={cn('flex min-w-0 items-center', groupAccent[group])}><span className="truncate">{g.name}</span></CardTitle>
-            <CardDescription className="mt-0.5 truncate">{open ? g.hint : `${envs.length} ${envs.length === 1 ? 'стаття' : envs.length < 5 ? 'статті' : 'статей'}`}</CardDescription>
-          </div>
-          <div className="text-right">
-            <div className="num text-lg font-semibold">{fmt(c.groups[group] || 0)}</div>
-            <div className="num text-xs text-muted-foreground">{share}% бюджету</div>
-          </div>
-          <ChevronDown className={cn('size-4 shrink-0 text-muted-foreground transition-transform', open && 'rotate-180')} />
-        </button>
-      </CardHeader>
-      <CardContent className={cn('pt-3', !open && 'hidden')}>
+    <Card id={`plan-${group}`} className="scroll-mt-6 gap-0 py-0 sm:py-0">
+      <button onClick={() => setOpen(!open)} aria-expanded={open} className="flex min-h-[4.5rem] w-full items-center gap-3 px-5 text-left" style={{ background: groupFill[group], color: '#0b1b22' }}>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[17px] font-semibold">{groupShort[group]}</span>
+          <span className="block text-sm">{share}% бюджету</span>
+        </span>
+        <span className="num text-xl font-semibold">{fmt(c.groups[group] || 0)}</span>
+        <ChevronDown className={cn('size-5 shrink-0 transition-transform', open && 'rotate-180')} />
+      </button>
+      <CardContent className={cn('py-4', !open && 'hidden')}>
         {envs.map((e) => {
           const gp = group === 'goals' ? goalProgress(state, e, c, spent) : null
           const po = e.debt ? payoffOf(state, e, c) : null

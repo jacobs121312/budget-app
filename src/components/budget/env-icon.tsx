@@ -5,6 +5,7 @@ import {
 } from 'lucide-react'
 import type { Envelope, GroupId } from '@/lib/types'
 import { cn } from '@/lib/utils'
+import { groupFill } from './layout'
 
 // One icon set instead of emoji: emoji look different on every phone and make the page look busy.
 const BY_NAME: [RegExp, LucideIcon][] = [
@@ -20,12 +21,12 @@ export function iconFor(e: Pick<Envelope, 'name' | 'group'>): LucideIcon {
   return BY_NAME.find(([re]) => re.test(e.name || ''))?.[1] || BY_GROUP[e.group] || CircleDollarSign
 }
 
-/** A category's icon in a soft square, the same everywhere. */
+/** A category's icon on the colour of its group, the same everywhere. */
 export function EnvIcon({ e, className, size = 'md' }: { e?: Pick<Envelope, 'name' | 'group'> | null; className?: string; size?: 'sm' | 'md' }) {
   const Icon = e ? iconFor(e) : CircleDollarSign
   return (
-    <span aria-hidden className={cn('flex shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground', size === 'sm' ? 'size-7 rounded-lg' : 'size-9', className)}>
-      <Icon className={size === 'sm' ? 'size-3.5' : 'size-4'} />
+    <span aria-hidden style={{ background: e ? groupFill[e.group] : 'var(--chart-4)' }} className={cn('flex shrink-0 items-center justify-center rounded-xl text-[#0b1b22]', size === 'sm' ? 'size-7 rounded-lg' : 'size-11', className)}>
+      <Icon className={size === 'sm' ? 'size-4' : 'size-5'} />
     </span>
   )
 }

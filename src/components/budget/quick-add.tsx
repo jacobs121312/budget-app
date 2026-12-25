@@ -1,33 +1,22 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from '@/components/ui/drawer'
 import { Input } from '@/components/ui/input'
 import type { Budget } from '@/hooks/use-budget'
 import { fmt, num, spentBy } from '@/lib/budget'
+import { useMedia } from '@/lib/use-media'
 import { cn } from '@/lib/utils'
 import { EnvIcon } from './env-icon'
 
 const STEPS = [50, 100, 200, 500]
 
-function useWide() {
-  const q = '(min-width: 768px)'
-  const [wide, setWide] = useState(() => window.matchMedia(q).matches)
-  useEffect(() => {
-    const m = window.matchMedia(q)
-    const on = () => setWide(m.matches)
-    m.addEventListener('change', on)
-    return () => m.removeEventListener('change', on)
-  }, [])
-  return wide
-}
-
 /** Fast cash entry: amount first, one tap on a category, who paid, save. Dialog on wide screens, drawer on phones. */
-export function QuickAdd({ b, open, onOpenChange }: { b: Budget; open: boolean; onOpenChange: (v: boolean) => void }) {
-  const wide = useWide()
+export function QuickAdd({ b, open, envId, onOpenChange }: { b: Budget; open: boolean; envId?: string | null; onOpenChange: (v: boolean) => void }) {
+  const wide = useMedia('(min-width: 768px)')
   const title = 'Нова витрата'
   const hint = 'Готівка або те, чого немає в monobank'
-  const body = <QuickAddForm b={b} onDone={() => onOpenChange(false)} />
+  const body = <QuickAddForm b={b} envId={envId} onDone={() => onOpenChange(false)} />
 
   if (wide) {
     return (
@@ -55,12 +44,12 @@ export function QuickAdd({ b, open, onOpenChange }: { b: Budget; open: boolean; 
   )
 }
 
-function QuickAddForm({ b, onDone }: { b: Budget; onDone: () => void }) {
+function QuickAddForm({ b, envId, onDone }: { b: Budget; envId?: string | null; onDone: () => void }) {
   const { state, c } = b
   const [amount, setAmount] = useState('')
   const [note, setNote] = useState('')
   const [who, setWho] = useState(state.people[0] || 'Я')
-  const [env, setEnv] = useState<string | null>(null)
+  const [env, setEnv] = useState<string | null>(envId || null)
   const [busy, setBusy] = useState(false)
   const spent = useMemo(() => spentBy(state), [state])
 
@@ -122,7 +111,7 @@ function QuickAddForm({ b, onDone }: { b: Budget; onDone: () => void }) {
               <button key={e.id} type="button" onClick={() => setEnv(e.id)} aria-pressed={on}
                 className={cn('flex min-w-0 items-center gap-2 rounded-xl border px-2.5 py-2 text-left transition-colors',
                   on ? 'border-primary bg-primary/10 ring-1 ring-primary' : 'bg-card hover:bg-muted')}>
-                <EnvIcon e={e} size="sm" className={on ? 'bg-primary/15 text-primary' : ''} />
+                <EnvIcon e={e} size="sm" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-xs font-medium">{e.name}</span>
                   <span className={cn('num block truncate text-xs', left < 0 ? 'text-destructive' : 'text-muted-foreground')}>{fmt(left)}</span>

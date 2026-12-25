@@ -14,36 +14,22 @@ export function Columns({ side, main, stickySide = false, sideRight = false }: {
   )
 }
 
-export function Step({ n }: { n: number }) {
-  return (
-    <span className="mr-2 inline-flex size-5 items-center justify-center rounded-full bg-muted text-xs font-bold text-muted-foreground align-[1px]">
-      {n}
-    </span>
-  )
-}
-
-/** Group titles stay neutral; colour is kept for bars, so the page reads calm (one accent). */
-export const groupAccent: Record<GroupId, string> = {
-  fixed: 'text-foreground',
-  debts: 'text-foreground',
-  daily: 'text-foreground',
-  personal: 'text-foreground',
-  goals: 'text-foreground',
-}
+/** Short group names, for blocks on phones. */
+export const groupShort: Record<GroupId, string> = { fixed: 'Обов’язкове', debts: 'Розстрочки', daily: 'Щоденне', personal: 'Особисте', goals: 'Накопичення' }
 
 export const groupBar: Record<GroupId, string> = {
-  fixed: '[&>[data-slot=progress-indicator]]:bg-[var(--chart-4)]',
-  debts: '[&>[data-slot=progress-indicator]]:bg-[var(--chart-2)]',
-  daily: '[&>[data-slot=progress-indicator]]:bg-primary',
-  personal: '[&>[data-slot=progress-indicator]]:bg-primary/70',
-  goals: '[&>[data-slot=progress-indicator]]:bg-[var(--chart-5)]',
+  fixed: '[&>[data-slot=progress-indicator]]:bg-[var(--g-fixed)]',
+  debts: '[&>[data-slot=progress-indicator]]:bg-[var(--g-debts)]',
+  daily: '[&>[data-slot=progress-indicator]]:bg-[var(--g-daily)]',
+  personal: '[&>[data-slot=progress-indicator]]:bg-[var(--g-personal)]',
+  goals: '[&>[data-slot=progress-indicator]]:bg-[var(--g-goals)]',
 }
 
-/** Solid colours of the groups for the allocation bar (match `groupBar`). */
+/** One colour per destination, the same on every screen. */
 export const groupFill: Record<GroupId, string> = {
-  fixed: 'var(--chart-4)',
-  debts: 'var(--chart-2)',
-  daily: 'var(--primary)',
-  personal: 'color-mix(in srgb, var(--primary) 55%, var(--card))',
-  goals: 'var(--chart-5)',
+  fixed: 'var(--g-fixed)',
+  debts: 'var(--g-debts)',
+  daily: 'var(--g-daily)',
+  personal: 'var(--g-personal)',
+  goals: 'var(--g-goals)',
 }

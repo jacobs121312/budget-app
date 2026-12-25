@@ -10,7 +10,7 @@ export function getTheme(): Theme {
 export function applyTheme(t: Theme = getTheme()) {
   const dark = t === 'dark' || (t === 'system' && media.matches)
   document.documentElement.classList.toggle('dark', dark)
-  document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#0a0a0a' : '#ffffff')
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#081a21' : '#f1f6f6')
 }
 
 export function setTheme(t: Theme) {

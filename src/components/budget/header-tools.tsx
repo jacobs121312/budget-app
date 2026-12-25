@@ -19,7 +19,7 @@ export function ThemeButton() {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label={label} onClick={() => { const n = NEXT[t]; setT(n); setTheme(n) }}>
+        <Button variant="ghost" size="icon" className="size-11 [&_svg]:size-5" aria-label={label} onClick={() => { const n = NEXT[t]; setT(n); setTheme(n) }}>
           <Icon />
         </Button>
       </TooltipTrigger>
@@ -39,7 +39,7 @@ export function SyncButton({ b, onConnect }: { b: Budget; onConnect: () => void 
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label={ui.label} className="relative" onClick={() => (b.sync ? void b.pull() : onConnect())}>
+        <Button variant="ghost" size="icon" aria-label={ui.label} className="relative size-11 [&_svg]:size-5" onClick={() => (b.sync ? void b.pull() : onConnect())}>
           {b.sync ? <RefreshCw className={cn(b.status === 'syncing' && 'animate-spin')} /> : <Bot />}
           <span className={cn('absolute right-1.5 top-1.5 size-2 rounded-full ring-2 ring-background', ui.dot)} />
         </Button>
